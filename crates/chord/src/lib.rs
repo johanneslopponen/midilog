@@ -1,12 +1,12 @@
-//! Håller reda på nedtryckta toner och känner igen ackord.
+//! Tracks pressed keys and recognizes chords.
 
 #![cfg_attr(not(test), no_std)]
 
-/// Mängd av tonklasser (C=bit 0 … B=bit 11).
+/// Set of pitch classes (C = bit 0 … B = bit 11).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct PitchClassSet(pub u16);
 
-/// Nedtryckta toner som bitmask över alla 128 MIDI-toner.
+/// Pressed keys as a bitmask over all 128 MIDI notes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct NoteState {
     held: u128,

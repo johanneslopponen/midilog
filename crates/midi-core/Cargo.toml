@@ -2,6 +2,6 @@
 name = "midi-core"
 version.workspace = true
 edition.workspace = true
-description = "Plattformsoberoende MIDI-tolkning (no_std, ingen allokering)"
+description = "Platform-independent MIDI parsing (no_std, no allocation)"
 
 [dependencies]

@@ -2,7 +2,7 @@
 name = "midilog-pc"
 version.workspace = true
 edition.workspace = true
-description = "Loggar MIDI från elpianot på PC"
+description = "Logs MIDI from the digital piano on a PC"
 
 [dependencies]
 midi-core.workspace = true

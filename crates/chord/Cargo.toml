@@ -2,7 +2,7 @@
 name = "chord"
 version.workspace = true
 edition.workspace = true
-description = "Notläge och ackordigenkänning (no_std, ingen allokering)"
+description = "Note state and chord recognition (no_std, no allocation)"
 
 [dependencies]
 midi-core.workspace = true

@@ -1,11 +1,11 @@
-//! Plattformsoberoende MIDI-tolkning.
+//! Platform-independent MIDI parsing.
 //!
-//! Ingen IO här: craten tar emot bytes och ger tillbaka händelser.
-//! Tidsstämplar skickas in utifrån (t.ex. mikrosekunder från midir eller embassy-time).
+//! No IO here: the crate takes bytes and returns events.
+//! Timestamps are passed in from outside (e.g. microseconds from midir or embassy-time).
 
 #![cfg_attr(not(test), no_std)]
 
-/// En tolkad MIDI-händelse. Utöka efter behov.
+/// A parsed MIDI event. Extend as needed.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MidiEvent {
     NoteOn {
@@ -25,7 +25,7 @@ pub enum MidiEvent {
     },
 }
 
-/// En händelse med tidsstämpel i mikrosekunder.
+/// An event with a timestamp in microseconds.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct TimedEvent {
     pub timestamp_us: u64,

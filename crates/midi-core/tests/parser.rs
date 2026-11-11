@@ -1,16 +1,16 @@
-//! Tester för MIDI-parsern i midi-core.
+//! Tests for the MIDI parser in midi-core.
 //!
-//! Parsern tar emot en byte i taget (som de kommer från midir eller USB)
-//! och returnerar en händelse när ett komplett meddelande har kommit in.
+//! The parser takes one byte at a time (as they arrive from midir or USB)
+//! and returns an event once a complete message has arrived.
 //!
-//! MIDI-bakgrund för Note On (3 bytes):
-//!   byte 0: status  = 0x90 | kanal   (kanal 0–15, övre nibble 0x9 = Note On)
-//!   byte 1: tonnummer (0–127, mitt-C = 60)
+//! MIDI background for Note On (3 bytes):
+//!   byte 0: status   = 0x90 | channel   (channel 0–15, high nibble 0x9 = Note On)
+//!   byte 1: note number (0–127, middle C = 60)
 //!   byte 2: velocity  (0–127)
 
 use midi_core::{MidiEvent, Parser};
 
-// ---- Steg 1: kompletta Note On-meddelanden ----
+// ---- Step 1: complete Note On messages ----
 
 #[test]
 fn note_on_is_returned_after_third_byte() {
