@@ -1,3 +1,15 @@
+use midir::MidiInput;
+
 fn main() {
-    println!("Hello, world!");
+    let input = MidiInput::new("midilog").expect("Could not create MIDI-Input");
+    let ports = input.ports();
+    for port in &ports {
+        let name = input.port_name(port).expect("Could not get port name");
+        println!("{name}");
+        println!("{}", port.id());
+    }
+    if ports.is_empty() {
+        println!("No available ports")
+    }
 }
+
