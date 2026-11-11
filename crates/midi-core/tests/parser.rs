@@ -20,7 +20,11 @@ fn note_on_is_returned_after_third_byte() {
     assert_eq!(parser.push(60), None);
     assert_eq!(
         parser.push(100),
-        Some(MidiEvent::NoteOn { channel: 0, note: 60, velocity: 100 })
+        Some(MidiEvent::NoteOn {
+            channel: 0,
+            note: 60,
+            velocity: 100
+        })
     );
 }
 
@@ -32,7 +36,11 @@ fn note_on_channel_comes_from_low_nibble_of_status() {
     parser.push(64);
     assert_eq!(
         parser.push(80),
-        Some(MidiEvent::NoteOn { channel: 3, note: 64, velocity: 80 })
+        Some(MidiEvent::NoteOn {
+            channel: 3,
+            note: 64,
+            velocity: 80
+        })
     );
 }
 
@@ -44,13 +52,21 @@ fn two_note_ons_in_a_row() {
     parser.push(60);
     assert_eq!(
         parser.push(100),
-        Some(MidiEvent::NoteOn { channel: 0, note: 60, velocity: 100 })
+        Some(MidiEvent::NoteOn {
+            channel: 0,
+            note: 60,
+            velocity: 100
+        })
     );
 
     assert_eq!(parser.push(0x90), None);
     assert_eq!(parser.push(67), None);
     assert_eq!(
         parser.push(90),
-        Some(MidiEvent::NoteOn { channel: 0, note: 67, velocity: 90 })
+        Some(MidiEvent::NoteOn {
+            channel: 0,
+            note: 67,
+            velocity: 90
+        })
     );
 }

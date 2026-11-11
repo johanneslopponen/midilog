@@ -12,4 +12,3 @@ fn main() {
         println!("No available ports")
     }
 }
-
