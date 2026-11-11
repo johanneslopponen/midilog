@@ -20,6 +20,14 @@ pub struct TimedEvent {
     pub event: MidiEvent,
 }
 
+pub struct Parser {
+    todo!()
+}
+
+impl Parser {
+    pub fn new();
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
