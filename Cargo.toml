@@ -1,0 +1,14 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+# Pico-firmware läggs senare i firmware/ och hålls utanför workspacet
+# eftersom den byggs för ett annat target.
+exclude = ["firmware"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+
+[workspace.dependencies]
+midi-core = { path = "crates/midi-core" }
+chord = { path = "crates/chord" }

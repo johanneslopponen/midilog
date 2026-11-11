@@ -1,0 +1,8 @@
+[package]
+name = "chord"
+version.workspace = true
+edition.workspace = true
+description = "Notläge och ackordigenkänning (no_std, ingen allokering)"
+
+[dependencies]
+midi-core.workspace = true

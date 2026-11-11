@@ -1,0 +1,10 @@
+[package]
+name = "midilog-pc"
+version.workspace = true
+edition.workspace = true
+description = "Loggar MIDI från elpianot på PC"
+
+[dependencies]
+midi-core.workspace = true
+chord.workspace = true
+midir = "0.11.1"
