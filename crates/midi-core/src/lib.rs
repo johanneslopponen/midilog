@@ -49,7 +49,7 @@ impl Parser {
         }
     }
     pub fn push(&mut self, byte: u8) -> Option<MidiEvent> {
-        if is_status(byte){
+        if is_status(byte) {
             self.status = Some(byte);
             self.data = [None; 2];
             return None;
@@ -94,6 +94,12 @@ impl Parser {
         } else {
             None
         }
+    }
+}
+
+impl Default for Parser {
+    fn default() -> Self {
+        Self::new()
     }
 }
 
