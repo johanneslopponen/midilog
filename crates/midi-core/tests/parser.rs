@@ -136,3 +136,37 @@ fn press_and_release_same_key() {
         })
     );
 }
+
+// ---- Step 3: Sustain pedal (Control Change 64) ----
+
+#[test]
+fn sustain_pedal_press_is_returned_after_third_byte() {
+    let mut parser = Parser::new();
+
+    assert_eq!(parser.push(0xB0), None);
+    assert_eq!(parser.push(64), None);
+    assert_eq!(
+        parser.push(127),
+        Some(MidiEvent::ControlChange {
+            channel: 0,
+            controller: 64,
+            value: 127,
+        })
+    );
+}
+
+#[test]
+fn sustain_pedal_release_is_returned_with_its_channel() {
+    let mut parser = Parser::new();
+
+    assert_eq!(parser.push(0xB3), None);
+    assert_eq!(parser.push(64), None);
+    assert_eq!(
+        parser.push(0),
+        Some(MidiEvent::ControlChange {
+            channel: 3,
+            controller: 64,
+            value: 0,
+        })
+    );
+}
