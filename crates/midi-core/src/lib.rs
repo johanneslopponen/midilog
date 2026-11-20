@@ -49,30 +49,50 @@ impl Parser {
         }
     }
     pub fn push(&mut self, byte: u8) -> Option<MidiEvent> {
-        if is_status(byte) {
+        if is_status(byte){
             self.status = Some(byte);
             self.data = [None; 2];
-            None
-        } else if self.data[0].is_none() {
-            self.data[0] = Some(byte);
-            None
-        } else {
-            self.data[1] = Some(byte);
-            if self.data[1].unwrap() == 0 {
+            return None;
+        }
+        if self.status.expect("Expected byte") & 0xF0 == 0x80 {
+            if self.data[0].is_none() {
+                self.data[0] = Some(byte);
+                None
+            } else {
+                self.data[1] = Some(byte);
                 let event = Some(MidiEvent::NoteOff {
                     channel: self.status? & 0x0F,
                     note: self.data[0]?,
                     velocity: self.data[1]?,
                 });
-                return event;
+                self.data = [None; 2];
+                event
             }
-            let event = Some(MidiEvent::NoteOn {
-                channel: self.status? & 0x0F,
-                note: self.data[0]?,
-                velocity: self.data[1]?,
-            });
-            self.data = [None; 2];
-            event
+        } else if self.status.expect("Expected byte") & 0xF0 == 0x90 {
+            if self.data[0].is_none() {
+                self.data[0] = Some(byte);
+                None
+            } else {
+                self.data[1] = Some(byte);
+                if self.data[1].unwrap() == 0 {
+                    let event = Some(MidiEvent::NoteOff {
+                        channel: self.status? & 0x0F,
+                        note: self.data[0]?,
+                        velocity: self.data[1]?,
+                    });
+                    self.data = [None; 2];
+                    return event;
+                }
+                let event = Some(MidiEvent::NoteOn {
+                    channel: self.status? & 0x0F,
+                    note: self.data[0]?,
+                    velocity: self.data[1]?,
+                });
+                self.data = [None; 2];
+                event
+            }
+        } else {
+            None
         }
     }
 }
