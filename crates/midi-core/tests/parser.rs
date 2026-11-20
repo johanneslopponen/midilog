@@ -70,3 +70,69 @@ fn two_note_ons_in_a_row() {
         })
     );
 }
+
+// ---- Step 2: Note Off ----
+//
+// There are two ways to release a key in MIDI:
+//   1. Note Off: status 0x80 | channel, then note and velocity.
+//   2. Note On with velocity 0. Many instruments (probably the P-45 too)
+//      only send this. It must be parsed as NoteOff with velocity 0.
+
+#[test]
+fn note_off_status_gives_note_off() {
+    let mut parser = Parser::new();
+
+    assert_eq!(parser.push(0x85), None);
+    assert_eq!(parser.push(60), None);
+    assert_eq!(
+        parser.push(40),
+        Some(MidiEvent::NoteOff {
+            channel: 5,
+            note: 60,
+            velocity: 40
+        })
+    );
+}
+
+#[test]
+fn note_on_with_velocity_zero_is_note_off() {
+    let mut parser = Parser::new();
+
+    parser.push(0x90);
+    parser.push(60);
+    assert_eq!(
+        parser.push(0),
+        Some(MidiEvent::NoteOff {
+            channel: 0,
+            note: 60,
+            velocity: 0
+        })
+    );
+}
+
+#[test]
+fn press_and_release_same_key() {
+    let mut parser = Parser::new();
+
+    parser.push(0x90);
+    parser.push(64);
+    assert_eq!(
+        parser.push(100),
+        Some(MidiEvent::NoteOn {
+            channel: 0,
+            note: 64,
+            velocity: 100
+        })
+    );
+
+    parser.push(0x80);
+    parser.push(64);
+    assert_eq!(
+        parser.push(64),
+        Some(MidiEvent::NoteOff {
+            channel: 0,
+            note: 64,
+            velocity: 64
+        })
+    );
+}

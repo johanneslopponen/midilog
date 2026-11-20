@@ -58,6 +58,14 @@ impl Parser {
             None
         } else {
             self.data[1] = Some(byte);
+            if self.data[1].unwrap() == 0 {
+                let event = Some(MidiEvent::NoteOff {
+                    channel: self.status? & 0x0F,
+                    note: self.data[0]?,
+                    velocity: self.data[1]?,
+                });
+                return event;
+            }
             let event = Some(MidiEvent::NoteOn {
                 channel: self.status? & 0x0F,
                 note: self.data[0]?,
@@ -65,7 +73,6 @@ impl Parser {
             });
             self.data = [None; 2];
             event
-            
         }
     }
 }
