@@ -170,3 +170,69 @@ fn sustain_pedal_release_is_returned_with_its_channel() {
         })
     );
 }
+
+#[test]
+fn unsupported_midi_messages_are_ignored() {
+    let mut parser = Parser::new();
+    let unsupported_channel_messages: &[(u8, &[u8])] = &[
+        (0xA0, &[60, 100]), // Polyphonic Key Pressure
+        (0xC0, &[10]),      // Program Change
+        (0xD0, &[100]),     // Channel Pressure
+        (0xE0, &[0, 64]),   // Pitch Bend
+    ];
+
+    for channel in 0..16 {
+        for &(status, data) in unsupported_channel_messages {
+            let status = status | channel;
+            assert_eq!(parser.push(status), None, "status {status:#04x}");
+            for &byte in data {
+                assert_eq!(parser.push(byte), None, "status {status:#04x}");
+            }
+        }
+
+        for controller in (0..128).filter(|&controller| controller != 64) {
+            for value in [0, 127] {
+                for byte in [0xB0 | channel, controller, value] {
+                    assert_eq!(
+                        parser.push(byte),
+                        None,
+                        "CC {controller} with value {value} on channel {channel}"
+                    );
+                }
+            }
+        }
+    }
+
+    let system_messages: &[&[u8]] = &[
+        &[0xF0, 0x7D, 0x01, 0xF7], // System Exclusive
+        &[0xF1, 0x12],             // MIDI Time Code Quarter Frame
+        &[0xF2, 0x01, 0x02],       // Song Position Pointer
+        &[0xF3, 0x03],             // Song Select
+        &[0xF6],                   // Tune Request
+        &[0xF8],                   // Timing Clock
+        &[0xFA],                   // Start
+        &[0xFB],                   // Continue
+        &[0xFC],                   // Stop
+        &[0xFE],                   // Active Sensing
+        &[0xFF],                   // System Reset
+    ];
+    for &message in system_messages {
+        for &byte in message {
+            assert_eq!(parser.push(byte), None, "message {message:02X?}");
+        }
+    }
+
+    // Real-time bytes can arrive between the bytes of a Note On.
+    assert_eq!(parser.push(0x90), None);
+    assert_eq!(parser.push(0xF8), None);
+    assert_eq!(parser.push(60), None);
+    assert_eq!(parser.push(0xFE), None);
+    assert_eq!(
+        parser.push(100),
+        Some(MidiEvent::NoteOn {
+            channel: 0,
+            note: 60,
+            velocity: 100,
+        })
+    );
+}
