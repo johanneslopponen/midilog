@@ -49,12 +49,13 @@ impl Parser {
         }
     }
     pub fn push(&mut self, byte: u8) -> Option<MidiEvent> {
-        if is_status(byte) {
+        if is_status(byte) {    //Starts collecting a new message when a status byte is detected.
             self.status = Some(byte);
             self.data = [None; 2];
             return None;
         }
-        if self.status.expect("Expected byte") & 0xF0 == 0x80 {
+        // Signal type NoteOff
+        if self.status.expect("Expected status byte") & 0xF0 == 0x80 {
             if self.data[0].is_none() {
                 self.data[0] = Some(byte);
                 None
@@ -68,7 +69,8 @@ impl Parser {
                 self.data = [None; 2];
                 event
             }
-        } else if self.status.expect("Expected byte") & 0xF0 == 0x90 {
+        // Signal type NoteOn
+        } else if self.status.expect("Expected status byte") & 0xF0 == 0x90 {
             if self.data[0].is_none() {
                 self.data[0] = Some(byte);
                 None
@@ -91,7 +93,24 @@ impl Parser {
                 self.data = [None; 2];
                 event
             }
-        } else {
+        }
+        // Signal type ControlChange
+        else if self.status.expect("Expected status byte") & 0xF0 == 0xB0 {
+            if self.data[0].is_none() {
+                self.data[0] = Some(byte);
+                None
+            } else {
+                self.data[1] = Some(byte);
+                let event = Some(MidiEvent::ControlChange { 
+                    channel: self.status? & 0x0f, 
+                    controller: self.data[0]?, 
+                    value: self.data[1]?
+                });
+                self.data = [None; 2];
+                event
+            }
+        }
+        else {
             None
         }
     }
