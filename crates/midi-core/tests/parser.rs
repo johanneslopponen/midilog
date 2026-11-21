@@ -137,7 +137,7 @@ fn press_and_release_same_key() {
     );
 }
 
-// ---- Step 3: Sustain pedal (Control Change 64) ----
+// ---- Step 3: Control Change ----
 
 #[test]
 fn sustain_pedal_press_is_returned_after_third_byte() {
@@ -172,6 +172,27 @@ fn sustain_pedal_release_is_returned_with_its_channel() {
 }
 
 #[test]
+fn all_control_change_controllers_are_returned() {
+    let mut parser = Parser::new();
+
+    for controller in 0..128 {
+        let channel = controller % 16;
+        let value = 127 - controller;
+
+        assert_eq!(parser.push(0xB0 | channel), None);
+        assert_eq!(parser.push(controller), None);
+        assert_eq!(
+            parser.push(value),
+            Some(MidiEvent::ControlChange {
+                channel,
+                controller,
+                value,
+            })
+        );
+    }
+}
+
+#[test]
 fn unsupported_midi_messages_are_ignored() {
     let mut parser = Parser::new();
     let unsupported_channel_messages: &[(u8, &[u8])] = &[
@@ -187,18 +208,6 @@ fn unsupported_midi_messages_are_ignored() {
             assert_eq!(parser.push(status), None, "status {status:#04x}");
             for &byte in data {
                 assert_eq!(parser.push(byte), None, "status {status:#04x}");
-            }
-        }
-
-        for controller in (0..128).filter(|&controller| controller != 64) {
-            for value in [0, 127] {
-                for byte in [0xB0 | channel, controller, value] {
-                    assert_eq!(
-                        parser.push(byte),
-                        None,
-                        "CC {controller} with value {value} on channel {channel}"
-                    );
-                }
             }
         }
     }
