@@ -40,6 +40,9 @@ pub struct Parser {
 fn is_status(byte: u8) -> bool {
     byte >= 0x80
 }
+fn is_accepted(byte: u8) -> bool {
+    (byte >= 0x80 && byte < 0xa0) || (byte >= 0xb0 && byte < 0xc0)
+}
 
 impl Parser {
     pub fn new() -> Self {
@@ -49,68 +52,76 @@ impl Parser {
         }
     }
     pub fn push(&mut self, byte: u8) -> Option<MidiEvent> {
-        if is_status(byte) {    //Starts collecting a new message when a status byte is detected.
-            self.status = Some(byte);
-            self.data = [None; 2];
-            return None;
-        }
-        // Signal type NoteOff
-        if self.status.expect("Expected status byte") & 0xF0 == 0x80 {
-            if self.data[0].is_none() {
-                self.data[0] = Some(byte);
-                None
-            } else {
-                self.data[1] = Some(byte);
-                let event = Some(MidiEvent::NoteOff {
-                    channel: self.status? & 0x0F,
-                    note: self.data[0]?,
-                    velocity: self.data[1]?,
-                });
+        if is_status(byte) {
+            //Starts collecting a new message when a status byte is detected.
+            if is_accepted(byte) {
+                self.status = Some(byte);
                 self.data = [None; 2];
-                event
-            }
-        // Signal type NoteOn
-        } else if self.status.expect("Expected status byte") & 0xF0 == 0x90 {
-            if self.data[0].is_none() {
-                self.data[0] = Some(byte);
-                None
+                return None;
             } else {
-                self.data[1] = Some(byte);
-                if self.data[1].unwrap() == 0 {
+                return None;
+            }
+        }
+        if is_accepted(self.status?) {
+            // Signal type NoteOff
+            if self.status.expect("Expected status byte") & 0xF0 == 0x80 {
+                if self.data[0].is_none() {
+                    self.data[0] = Some(byte);
+                    None
+                } else {
+                    self.data[1] = Some(byte);
                     let event = Some(MidiEvent::NoteOff {
                         channel: self.status? & 0x0F,
                         note: self.data[0]?,
                         velocity: self.data[1]?,
                     });
                     self.data = [None; 2];
-                    return event;
+                    event
                 }
-                let event = Some(MidiEvent::NoteOn {
-                    channel: self.status? & 0x0F,
-                    note: self.data[0]?,
-                    velocity: self.data[1]?,
-                });
-                self.data = [None; 2];
-                event
+            // Signal type NoteOn
+            } else if self.status.expect("Expected status byte") & 0xF0 == 0x90 {
+                if self.data[0].is_none() {
+                    self.data[0] = Some(byte);
+                    None
+                } else {
+                    self.data[1] = Some(byte);
+                    if self.data[1].unwrap() == 0 {
+                        let event = Some(MidiEvent::NoteOff {
+                            channel: self.status? & 0x0F,
+                            note: self.data[0]?,
+                            velocity: self.data[1]?,
+                        });
+                        self.data = [None; 2];
+                        return event;
+                    }
+                    let event = Some(MidiEvent::NoteOn {
+                        channel: self.status? & 0x0F,
+                        note: self.data[0]?,
+                        velocity: self.data[1]?,
+                    });
+                    self.data = [None; 2];
+                    event
+                }
             }
-        }
-        // Signal type ControlChange
-        else if self.status.expect("Expected status byte") & 0xF0 == 0xB0 {
-            if self.data[0].is_none() {
-                self.data[0] = Some(byte);
-                None
+            // Signal type ControlChange
+            else if self.status.expect("Expected status byte") & 0xF0 == 0xB0 {
+                if self.data[0].is_none() {
+                    self.data[0] = Some(byte);
+                    None
+                } else {
+                    self.data[1] = Some(byte);
+                    let event = Some(MidiEvent::ControlChange {
+                        channel: self.status? & 0x0f,
+                        controller: self.data[0]?,
+                        value: self.data[1]?,
+                    });
+                    self.data = [None; 2];
+                    event
+                }
             } else {
-                self.data[1] = Some(byte);
-                let event = Some(MidiEvent::ControlChange { 
-                    channel: self.status? & 0x0f, 
-                    controller: self.data[0]?, 
-                    value: self.data[1]?
-                });
-                self.data = [None; 2];
-                event
+                None
             }
-        }
-        else {
+        } else {
             None
         }
     }
