@@ -1,3 +1,5 @@
+use std::io;
+
 use midir::MidiInput;
 
 fn main() {
@@ -10,5 +12,13 @@ fn main() {
     }
     if ports.is_empty() {
         println!("No available ports")
+    }
+    let mut buffer = String::new();
+    
+    loop {
+        io::stdin().read_line(&mut buffer).expect("Expected input");
+        if !buffer.is_empty() {
+            return ()
+        }
     }
 }

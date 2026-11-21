@@ -55,7 +55,9 @@ impl Parser {
     pub fn push(&mut self, byte: u8) -> Option<MidiEvent> {
         if is_status(byte) {
             //Starts collecting a new message when a status byte is detected.
-            if byte >= 0xf8 {return None;}
+            if byte >= 0xf8 {
+                return None;
+            }
             self.status = Some(byte);
             self.data = [None; 2];
             return None;
