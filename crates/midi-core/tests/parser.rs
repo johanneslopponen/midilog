@@ -245,3 +245,44 @@ fn unsupported_midi_messages_are_ignored() {
         })
     );
 }
+
+#[test]
+fn unsupported_message_after_note_on_does_not_reuse_old_status() {
+    let mut parser = Parser::new();
+
+    // First, establish a valid status byte with a normal Note On.
+    assert_eq!(parser.push(0x90), None);
+    assert_eq!(parser.push(60), None);
+    assert_eq!(
+        parser.push(100),
+        Some(MidiEvent::NoteOn {
+            channel: 0,
+            note: 60,
+            velocity: 100,
+        })
+    );
+
+    // Unsupported non-realtime messages clear/replace the previous status,
+    // so their data bytes must be ignored instead of parsed as Note On.
+    for byte in [0xE0, 0, 64] {
+        assert_eq!(parser.push(byte), None, "Pitch Bend byte {byte:#04x}");
+    }
+    for byte in [0xC0, 10] {
+        assert_eq!(parser.push(byte), None, "Program Change byte {byte:#04x}");
+    }
+    for byte in [0xF0, 0x7D, 0x01, 0xF7] {
+        assert_eq!(parser.push(byte), None, "SysEx byte {byte:#04x}");
+    }
+
+    // A subsequent valid Note On should still be parsed normally.
+    assert_eq!(parser.push(0x90), None);
+    assert_eq!(parser.push(64), None);
+    assert_eq!(
+        parser.push(90),
+        Some(MidiEvent::NoteOn {
+            channel: 0,
+            note: 64,
+            velocity: 90,
+        })
+    );
+}

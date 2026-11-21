@@ -44,6 +44,7 @@ fn is_accepted(byte: u8) -> bool {
     (byte >= 0x80 && byte < 0xa0) || (byte >= 0xb0 && byte < 0xc0)
 }
 
+// TODO Change IF statements to a match statement
 impl Parser {
     pub fn new() -> Self {
         Self {
@@ -54,13 +55,10 @@ impl Parser {
     pub fn push(&mut self, byte: u8) -> Option<MidiEvent> {
         if is_status(byte) {
             //Starts collecting a new message when a status byte is detected.
-            if is_accepted(byte) {
-                self.status = Some(byte);
-                self.data = [None; 2];
-                return None;
-            } else {
-                return None;
-            }
+            if byte >= 0xf8 {return None;}
+            self.status = Some(byte);
+            self.data = [None; 2];
+            return None;
         }
         if is_accepted(self.status?) {
             // Signal type NoteOff
