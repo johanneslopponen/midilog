@@ -1,7 +1,5 @@
-use std::io;
-
-use midi_core::MidiEvent;
 use midir::MidiInput;
+use std::io;
 
 fn main() {
     let input = MidiInput::new("midilog").expect("Could not create MIDI-Input");
@@ -19,17 +17,19 @@ fn main() {
 
     let port = &ports[0];
     let parser = midi_core::Parser::new();
-    let connection = input.connect(port, "Piano", print_event, parser);
+    let _connection = input.connect(port, "Piano", print_event, parser);
     loop {
         io::stdin().read_line(&mut buffer).expect("Expected input");
         if !buffer.is_empty() {
-            return ()
+            return ();
         }
     }
 }
 
 fn print_event(time: u64, bytes: &[u8], parser: &mut midi_core::Parser) -> () {
     for byte in bytes {
-        if let Some(event) = parser.push(*byte) {println!("{time}{},{:?}","µs", event)}
+        if let Some(event) = parser.push(*byte) {
+            println!("{time}{},{:?}", "µs", event)
+        }
     }
 }
