@@ -17,7 +17,8 @@ fn main() {
 
     let port = &ports[0];
     let parser = midi_core::Parser::new();
-    let _connection = input.connect(port, "Piano", print_event, parser);
+    let state = chord::NoteState::new();
+    let _connection = input.connect(port, "Piano", feed_event, (parser, state));
     loop {
         io::stdin().read_line(&mut buffer).expect("Expected input");
         if !buffer.is_empty() {
@@ -26,10 +27,14 @@ fn main() {
     }
 }
 
-fn print_event(time: u64, bytes: &[u8], parser: &mut midi_core::Parser) -> () {
+fn feed_event(
+    _time: u64,
+    bytes: &[u8],
+    (parser, state): &mut (midi_core::Parser, chord::NoteState),
+) -> () {
     for byte in bytes {
         if let Some(event) = parser.push(*byte) {
-            println!("{time}{},{:?}", "µs", event)
+            state.update_held(event);
         }
     }
 }

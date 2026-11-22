@@ -2,6 +2,8 @@
 
 #![cfg_attr(not(test), no_std)]
 
+use midi_core::MidiEvent;
+
 /// Set of pitch classes (C = bit 0 … B = bit 11).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct PitchClassSet(pub u16);
@@ -13,6 +15,9 @@ pub struct NoteState {
 }
 
 impl NoteState {
+    pub fn new() -> Self {
+        Self { held: 0 }
+    }
     pub fn pitch_classes(&self) -> PitchClassSet {
         let mut set = 0u16;
         for note in 0..128u32 {
@@ -21,6 +26,17 @@ impl NoteState {
             }
         }
         PitchClassSet(set)
+    }
+    pub fn update_held(&mut self, event: MidiEvent) {
+        match event {
+            MidiEvent::NoteOn { note, .. } => {
+                self.held |= 1u128 << note;
+            }
+            MidiEvent::NoteOff { note, .. } => {
+                self.held &= !(1u128 << note);
+            }
+            MidiEvent::ControlChange { .. } => {}
+        }
     }
 }
 
