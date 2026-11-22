@@ -6,6 +6,10 @@ use midi_core::MidiEvent;
 
 const MAJOR: u16 = (1 << 0) | (1 << 4) | (1 << 7);
 const MINOR: u16 = (1 << 0) | (1 << 3) | (1 << 7);
+const AUGMENTED: u16 = (1 << 0) | (1 << 4) | (1 << 8);
+const DIMINISHED: u16 = (1 << 0) | (1 << 3) | (1 << 6);
+const SUSTWO: u16 = (1 << 0) | (1 << 2) | (1 << 7);
+const SUSFOUR: u16 = (1 << 0) | (1 << 5) | (1 << 7);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u8)]
@@ -48,7 +52,8 @@ pub enum ChordQuality {
     Minor,
     Augmented,
     Dimished,
-    Suspended,
+    SusTwo,
+    SusFour,
 }
 
 impl ChordQuality {
@@ -56,6 +61,10 @@ impl ChordQuality {
         match intervals.0 {
             MAJOR => Some(ChordQuality::Major),
             MINOR => Some(ChordQuality::Minor),
+            AUGMENTED => Some(ChordQuality::Augmented),
+            DIMINISHED => Some(ChordQuality::Dimished),
+            SUSTWO => Some(ChordQuality::SusTwo),
+            SUSFOUR => Some(ChordQuality::SusFour),
             _ => None,
         }
     }
