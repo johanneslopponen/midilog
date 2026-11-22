@@ -4,6 +4,63 @@
 
 use midi_core::MidiEvent;
 
+const MAJOR: u16 = (1 << 0) | (1 << 4) | (1 << 7);
+const MINOR: u16 = (1 << 0) | (1 << 3) | (1 << 7);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(u8)]
+pub enum PitchClass {
+    C = 0,
+    Cs,
+    D,
+    Ds,
+    E,
+    F,
+    Fs,
+    G,
+    Gs,
+    A,
+    As,
+    B,
+}
+impl PitchClass {
+    pub fn from_note(note: u8) -> Self {
+        match note % 12 {
+            0 => Self::C,
+            1 => Self::Cs,
+            2 => Self::D,
+            3 => Self::Ds,
+            4 => Self::E,
+            5 => Self::F,
+            6 => Self::Fs,
+            7 => Self::G,
+            8 => Self::Gs,
+            9 => Self::A,
+            10 => Self::As,
+            _ => Self::B,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ChordQuality {
+    Major,
+    Minor,
+    Augmented,
+    Dimished,
+    Suspended,
+}
+
+impl ChordQuality {
+    pub fn lookup(intervals: PitchClassSet) -> Option<ChordQuality> {
+        match intervals.0 {
+            MAJOR => Some(ChordQuality::Major),
+            MINOR => Some(ChordQuality::Minor),
+            _ => None,
+        }
+    }
+}
+
 /// Set of pitch classes (C = bit 0 … B = bit 11).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct PitchClassSet(pub u16);
@@ -37,6 +94,13 @@ impl NoteState {
             }
             MidiEvent::ControlChange { .. } => {}
         }
+    }
+    pub fn bass(&self) -> Option<PitchClass> {
+        if self.held != 0 {
+            let lowest_note = self.held.trailing_zeros() as u8;
+            return Some(PitchClass::from_note(lowest_note % 12));
+        }
+        None
     }
 }
 
