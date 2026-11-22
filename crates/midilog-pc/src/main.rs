@@ -1,4 +1,3 @@
-use chord::ChordQuality;
 use midir::MidiInput;
 use std::io;
 
@@ -36,9 +35,9 @@ fn feed_event(
     for byte in bytes {
         if let Some(event) = parser.push(*byte) {
             state.update_held(event);
-            let class = state.pitch_classes();
-            let quality = ChordQuality::lookup(class);
-            println!("{:?}", quality);
+            if let Some(chord) = chord::Chord::recognize(state){
+                println!("{:?}", chord);
+            }
         }
     }
 }

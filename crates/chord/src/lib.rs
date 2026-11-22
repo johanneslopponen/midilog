@@ -12,6 +12,25 @@ const SUSTWO: u16 = (1 << 0) | (1 << 2) | (1 << 7);
 const SUSFOUR: u16 = (1 << 0) | (1 << 5) | (1 << 7);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Chord {
+    root: PitchClass,
+    quality: ChordQuality,
+}
+impl Chord {
+    pub fn recognize(state: &NoteState) -> Option<Self> {
+        let set = state.pitch_classes();
+        for r in 0..12 {
+            let root = PitchClass::from_note(r);
+            let rotated = set.rotate(root);
+            if let Some(quality) = ChordQuality::lookup(rotated) {
+                return Some(Chord { root, quality });
+            }
+        }
+        None
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u8)]
 pub enum PitchClass {
     C = 0,
@@ -73,6 +92,13 @@ impl ChordQuality {
 /// Set of pitch classes (C = bit 0 … B = bit 11).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct PitchClassSet(pub u16);
+
+impl PitchClassSet {
+    pub fn rotate(&self, candidate_root: PitchClass) -> Self {
+        let r = candidate_root as u8;
+        Self(((self.0 >> r) | (self.0 << (12 - r))) & 0x0fff)
+    }
+}
 
 /// Pressed keys as a bitmask over all 128 MIDI notes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
