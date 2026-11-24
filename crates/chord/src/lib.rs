@@ -15,6 +15,7 @@ const SUSFOUR: u16 = (1 << 0) | (1 << 5) | (1 << 7);
 pub struct Chord {
     root: PitchClass,
     quality: ChordQuality,
+    bass: PitchClass,
 }
 impl Chord {
     pub fn recognize(state: &NoteState) -> Option<Self> {
@@ -22,8 +23,9 @@ impl Chord {
         for r in 0..12 {
             let root = PitchClass::from_note(r);
             let rotated = set.rotate(root);
+            let bass = state.bass()?;
             if let Some(quality) = ChordQuality::lookup(rotated) {
-                return Some(Chord { root, quality });
+                return Some(Chord { root, quality, bass });
             }
         }
         None
