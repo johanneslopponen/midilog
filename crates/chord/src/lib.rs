@@ -2,6 +2,8 @@
 
 #![cfg_attr(not(test), no_std)]
 
+use core::fmt::{self};
+
 use midi_core::MidiEvent;
 
 const MAJOR: u16 = (1 << 0) | (1 << 4) | (1 << 7);
@@ -19,16 +21,53 @@ pub struct Chord {
 }
 impl Chord {
     pub fn recognize(state: &NoteState) -> Option<Self> {
+        let bass = state.bass()?;
         let set = state.pitch_classes();
         for r in 0..12 {
-            let root = PitchClass::from_note(r);
+            let root = PitchClass::from_note(bass as u8 + r);
             let rotated = set.rotate(root);
-            let bass = state.bass()?;
             if let Some(quality) = ChordQuality::lookup(rotated) {
-                return Some(Chord { root, quality, bass });
+                return Some(Chord {
+                    root,
+                    quality,
+                    bass,
+                });
             }
         }
         None
+    }
+}
+
+impl fmt::Display for PitchClass {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl fmt::Display for ChordQuality {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let suffix = match self {
+            Self::Major => "",
+            Self::Minor => "m",
+            Self::Augmented => "aug",
+            Self::Dimished => "dim",
+            Self::SusTwo => "sus2",
+            Self::SusFour => "sus4",
+        };
+        f.write_str(suffix)
+    }
+}
+
+impl fmt::Display for Chord {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let root = self.root;
+        let quality = self.quality;
+        let bass = self.bass;
+        write!(f, "{}{}", root, quality)?;
+        if root != bass {
+            write!(f, "/{}", bass)?;
+        }
+        Ok(())
     }
 }
 
@@ -63,6 +102,24 @@ impl PitchClass {
             9 => Self::A,
             10 => Self::As,
             _ => Self::B,
+        }
+    }
+}
+impl PitchClass {
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::C => "C",
+            Self::Cs => "C#",
+            Self::D => "D",
+            Self::Ds => "D#",
+            Self::E => "E",
+            Self::F => "F",
+            Self::Fs => "F#",
+            Self::G => "G",
+            Self::Gs => "G#",
+            Self::A => "A",
+            Self::As => "A#",
+            Self::B => "B",
         }
     }
 }

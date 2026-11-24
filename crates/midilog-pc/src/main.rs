@@ -35,8 +35,8 @@ fn feed_event(
     for byte in bytes {
         if let Some(event) = parser.push(*byte) {
             state.update_held(event);
-            if let Some(chord) = chord::Chord::recognize(state){
-                println!("{:?}", chord);
+            if let Some(chord) = chord::Chord::recognize(state) {
+                println!("{}", chord);
             }
         }
     }
