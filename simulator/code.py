@@ -5,12 +5,15 @@
 #
 # Sequence (repeats forever):
 #   1. C major scale up and down
-#   2. Major triads around the circle of fifths (C G D A E B F# C# G# D# A# F C)
-#   3. 5 seconds of silence
+#   2. All triad qualities on C (major, minor, sus2, aug, sus4, dim),
+#      each played in root position, 1st inversion, and 2nd inversion
+#   3. Circle of fifths (C G D A E B F# C# G# D# A# F C) cycling through
+#      chord qualities and inversions
+#   4. 5 seconds of silence
 #
 # The NeoPixel lights up while a note is sounding:
 #   blue  = scale note
-#   color = chord, the hue follows its position on the circle of fifths
+#   color = chord (hue follows chord quality in part 2, circle of fifths in part 3)
 #
 # Copy this file to the CIRCUITPY drive as code.py. Needs no libraries in lib/.
 
@@ -80,8 +83,27 @@ def play(notes, duration, gap, color):
     time.sleep(gap)
 
 
+C3 = 48
 C4 = 60
 MAJOR_SCALE = (0, 2, 4, 5, 7, 9, 11, 12)
+
+# Triad intervals in semitones from the root.
+# sus2 and sus4 are separated so adjacent circle-of-fifths steps don't repeat the same notes.
+CHORD_QUALITIES = (
+    ("major", (0, 4, 7)),
+    ("minor", (0, 3, 7)),
+    ("sus2", (0, 2, 7)),
+    ("aug", (0, 4, 8)),
+    ("sus4", (0, 5, 7)),
+    ("dim", (0, 3, 6)),
+)
+
+
+def build_chord(root, intervals, inversion=0):
+    """Return MIDI notes for a chord in the given inversion (0=root, 1=1st, 2=2nd)."""
+    inv = inversion % len(intervals)
+    notes = [root + step for step in intervals]
+    return notes[inv:] + [n + 12 for n in notes[:inv]]
 
 
 def play_scale():
@@ -90,17 +112,34 @@ def play_scale():
         play([note], SCALE_NOTE_SEC, SCALE_GAP_SEC, (0, 0, 255))
 
 
+def play_qualities_and_inversions():
+    total = len(CHORD_QUALITIES)
+    for idx, (_name, intervals) in enumerate(CHORD_QUALITIES):
+        color = hue_to_rgb(idx, total)
+        for inversion in range(len(intervals)):
+            chord = build_chord(C3, intervals, inversion)
+            play(chord, CHORD_SEC, CHORD_GAP_SEC, color)
+
+
 def play_circle_of_fifths():
     root_pc = 0  # pitch class, C
+    num_qualities = len(CHORD_QUALITIES)
     for step in range(13):  # 12 keys and back to C
-        root = 48 + root_pc  # keep roots in C3..B3
-        triad = [root, root + 4, root + 7]
-        play(triad, CHORD_SEC, CHORD_GAP_SEC, hue_to_rgb(step % 12, 12))
+        root = C3 + root_pc  # keep roots in C3..B3
+        if step == 12:
+            intervals = CHORD_QUALITIES[0][1]  # resolve on root-position C major
+            inversion = 0
+        else:
+            intervals = CHORD_QUALITIES[step % num_qualities][1]
+            inversion = (step + step // num_qualities) % len(intervals)
+        chord = build_chord(root, intervals, inversion)
+        play(chord, CHORD_SEC, CHORD_GAP_SEC, hue_to_rgb(step % 12, 12))
         root_pc = (root_pc + 7) % 12
 
 
 set_pixel((0, 0, 0))
 while True:
     play_scale()
+    play_qualities_and_inversions()
     play_circle_of_fifths()
     time.sleep(PAUSE_SEC)
