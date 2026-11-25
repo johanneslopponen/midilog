@@ -38,3 +38,7 @@ The project exists for *learning*, so the work is split:
 
 It works like TDD where the AI writes the specification in the form of tests.
 Commits where the AI contributed code are marked with `Co-Authored-By`.
+
+## References
+
+- Carl Brandt & Clinton Roemer, *Standardized Chord Symbol Notation* (1976) — reference for chord symbol notation.
