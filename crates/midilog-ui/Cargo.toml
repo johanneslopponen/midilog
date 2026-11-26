@@ -1,0 +1,9 @@
+[package]
+name = "midilog-ui"
+version.workspace = true
+edition.workspace = true
+chord.workspace = true
+
+[dependencies]
+eframe = "0.37"
+embedded-graphics = "0.8"
