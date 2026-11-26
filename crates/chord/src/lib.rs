@@ -50,7 +50,7 @@ impl fmt::Display for ChordQuality {
             Self::Major => "",
             Self::Minor => "m",
             Self::Augmented => "aug",
-            Self::Dimished => "dim",
+            Self::Diminished => "dim",
             Self::SusTwo => "sus2",
             Self::SusFour => "sus4",
         };
@@ -129,7 +129,7 @@ pub enum ChordQuality {
     Major,
     Minor,
     Augmented,
-    Dimished,
+    Diminished,
     SusTwo,
     SusFour,
 }
@@ -140,7 +140,7 @@ impl ChordQuality {
             MAJOR => Some(ChordQuality::Major),
             MINOR => Some(ChordQuality::Minor),
             AUGMENTED => Some(ChordQuality::Augmented),
-            DIMINISHED => Some(ChordQuality::Dimished),
+            DIMINISHED => Some(ChordQuality::Diminished),
             SUSTWO => Some(ChordQuality::SusTwo),
             SUSFOUR => Some(ChordQuality::SusFour),
             _ => None,
