@@ -5,12 +5,14 @@
 //!
 //! - Triads:   `C`, `Cm`, `Caug`, `Cdim`, `Csus2`, `Csus4`
 //! - Sevenths: `C7`, `Cmaj7`, `Cm7`, `Cm7(b5)`, `Cdim7`
+//! - Sixths:   `C6`
 //! - Ninths:   `C9`, `Cmaj9`, `Cm9`, `Cadd9`
 //! - Slash:    `<root><quality>/<bass>` whenever `bass != root`
 //!
 //! Ambiguous/symmetric pitch-class sets (augmented triads, diminished 7ths,
-//! and sus2/sus4 pairs) prefer the bass note as root when possible, and
-//! otherwise the candidate root closest above the bass.
+//! sus2/sus4 pairs, and major 6th / minor 7th pairs like `C6` vs `Am7/C`)
+//! prefer the bass note as root when possible, and otherwise the candidate
+//! root closest above the bass.
 
 use chord::{Chord, NoteState, PitchClass, PitchClassSet};
 use midi_core::MidiEvent;
@@ -147,6 +149,31 @@ fn note_state_tracks_press_release_bass_and_ignores_cc() {
     state.update_held(note_off(60));
     assert_eq!(state.bass(), None);
     assert_eq!(Chord::recognize(&state), None);
+}
+
+#[test]
+fn note_state_ignores_out_of_range_midi_notes() {
+    // Valid boundary note 127 (G9) must still be tracked normally.
+    let mut state = NoteState::new();
+    state.update_held(note_on(127));
+    assert_eq!(state.bass(), Some(PitchClass::G));
+    state.update_held(note_off(127));
+    assert_eq!(state.bass(), None);
+
+    // Hold C3, E3, G3 (C major) and feed invalid notes >= 128.
+    // Neither NoteOn nor NoteOff may panic (shift overflow) or wrap mod 128
+    // (e.g. 128 -> 0, or 176 = 128 + 48 -> C3).
+    state.update_held(note_on(48));
+    state.update_held(note_on(52));
+    state.update_held(note_on(55));
+    let before = state;
+
+    for invalid in [128u8, 176, 200, 255] {
+        state.update_held(note_on(invalid));
+        assert_eq!(state, before, "NoteOn({invalid}) must be ignored");
+        state.update_held(note_off(invalid));
+        assert_eq!(state, before, "NoteOff({invalid}) must be ignored");
+    }
 }
 
 #[test]
@@ -296,9 +323,29 @@ fn major_7th_all_keys_and_inversions() {
 
 #[test]
 fn minor_7th_all_keys_and_inversions() {
-    // Note: 1st inversion of Xm7 shares pitch classes with (X+3)6;
-    // if major 6th chords are added later, revisit tie-breaking for inv 1.
-    assert_all_keys_and_inversions(&[0, 3, 7, 10], "m7");
+    // Xm7 shares pitch classes with (X+3)6 (e.g. Am7 == C6):
+    //   inv 0 (bass = X):    bass is root -> Xm7
+    //   inv 1 (bass = X+3):  bass is root of (X+3)6 -> (X+3)6 (not Xm7/(X+3))
+    //   inv 2 (bass = X+7):  nearest valid root above bass is X (+5 vs +8) -> Xm7/(X+7)
+    //   inv 3 (bass = X+10): nearest valid root above bass is X (+2 vs +5) -> Xm7/(X+10)
+    let intervals = [0, 3, 7, 10];
+    for root_pc in 0..12u8 {
+        for inv in 0..intervals.len() {
+            let notes = voicing(C3 + root_pc, &intervals, inv);
+            let bass_pc = (root_pc + intervals[inv]) % 12;
+            let expected = if inv == 1 {
+                expected_symbol(root_pc + 3, "6", bass_pc)
+            } else {
+                expected_symbol(root_pc, "m7", bass_pc)
+            };
+            assert_eq!(
+                recognize_str(&notes).as_deref(),
+                Some(expected.as_str()),
+                "root={} ({root_pc}), inv={inv}, notes={notes:?}",
+                NOTE_NAMES[root_pc as usize],
+            );
+        }
+    }
 }
 
 #[test]
@@ -352,4 +399,56 @@ fn minor_9th_all_keys_and_inversions() {
 #[test]
 fn add9_all_keys_and_inversions() {
     assert_all_keys_and_inversions(&[0, 4, 7, 14], "add9");
+}
+
+// ---- Step 5: Major 6th chords & C6 vs Am7/C tie-breaking ----
+//
+// Intervals from root (semitones):
+//   Major 6th ("6"): 0, 4, 7, 9
+//
+// X6 shares pitch classes with (X+9)m7 (e.g. C6 == Am7):
+//   inv 0 (bass = X):   bass is root -> X6 (prefers C6 over Am7/C)
+//   inv 1 (bass = X+4): nearest valid root above bass is X+9 (+5 vs +8) -> (X+9)m7/(X+4)
+//   inv 2 (bass = X+7): nearest valid root above bass is X+9 (+2 vs +5) -> (X+9)m7/(X+7)
+//   inv 3 (bass = X+9): bass is root of (X+9)m7 -> (X+9)m7 (prefers Am7 over C6/A)
+
+#[test]
+fn major_6th_all_keys_and_inversions() {
+    let intervals = [0, 4, 7, 9];
+    for root_pc in 0..12u8 {
+        let inv0 = voicing(C3 + root_pc, &intervals, 0);
+        assert_eq!(
+            recognize_str(&inv0).as_deref(),
+            Some(expected_symbol(root_pc, "6", root_pc).as_str()),
+        );
+
+        let inv1 = voicing(C3 + root_pc, &intervals, 1);
+        assert_eq!(
+            recognize_str(&inv1).as_deref(),
+            Some(expected_symbol(root_pc + 9, "m7", root_pc + 4).as_str()),
+        );
+
+        let inv2 = voicing(C3 + root_pc, &intervals, 2);
+        assert_eq!(
+            recognize_str(&inv2).as_deref(),
+            Some(expected_symbol(root_pc + 9, "m7", root_pc + 7).as_str()),
+        );
+
+        let inv3 = voicing(C3 + root_pc, &intervals, 3);
+        assert_eq!(
+            recognize_str(&inv3).as_deref(),
+            Some(expected_symbol(root_pc + 9, "m7", root_pc + 9).as_str()),
+        );
+    }
+}
+
+#[test]
+fn c6_vs_am7_tie_breaking() {
+    // {C, E, G, A} with C in bass -> C6 (root-position 6th beats Am7/C)
+    assert_eq!(recognize_str(&[48, 52, 55, 57]).as_deref(), Some("C6"));
+    // {A, C, E, G} with A in bass -> Am7 (root-position m7 beats C6/A)
+    assert_eq!(recognize_str(&[45, 48, 52, 55]).as_deref(), Some("Am7"));
+    // Other bass notes resolve to nearest candidate root above bass (A)
+    assert_eq!(recognize_str(&[52, 55, 57, 60]).as_deref(), Some("Am7/E"));
+    assert_eq!(recognize_str(&[55, 57, 60, 64]).as_deref(), Some("Am7/G"));
 }
