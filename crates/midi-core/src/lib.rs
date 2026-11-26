@@ -40,9 +40,6 @@ pub struct Parser {
 fn is_status(byte: u8) -> bool {
     byte >= 0x80
 }
-fn is_accepted(byte: u8) -> bool {
-    (byte >= 0x80 && byte < 0xa0) || (byte >= 0xb0 && byte < 0xc0)
-}
 
 // TODO Change IF statements to a match statement
 impl Parser {
@@ -53,76 +50,80 @@ impl Parser {
         }
     }
     pub fn push(&mut self, byte: u8) -> Option<MidiEvent> {
-        if is_status(byte) {
-            //Starts collecting a new message when a status byte is detected.
-            if byte >= 0xf8 {
-                return None;
-            }
-            self.status = Some(byte);
-            self.data = [None; 2];
+        if byte >= 0xF8 {
+            // ignore timing clock
             return None;
         }
-        if is_accepted(self.status?) {
-            // Signal type NoteOff
-            if self.status.expect("Expected status byte") & 0xF0 == 0x80 {
-                if self.data[0].is_none() {
-                    self.data[0] = Some(byte);
-                    None
-                } else {
-                    self.data[1] = Some(byte);
-                    let event = Some(MidiEvent::NoteOff {
-                        channel: self.status? & 0x0F,
-                        note: self.data[0]?,
-                        velocity: self.data[1]?,
-                    });
-                    self.data = [None; 2];
-                    event
-                }
-            // Signal type NoteOn
-            } else if self.status.expect("Expected status byte") & 0xF0 == 0x90 {
-                if self.data[0].is_none() {
-                    self.data[0] = Some(byte);
-                    None
-                } else {
-                    self.data[1] = Some(byte);
-                    if self.data[1].unwrap() == 0 {
-                        let event = Some(MidiEvent::NoteOff {
-                            channel: self.status? & 0x0F,
-                            note: self.data[0]?,
-                            velocity: self.data[1]?,
-                        });
-                        self.data = [None; 2];
-                        return event;
+        if is_status(byte) {
+            self.status = Some(byte);
+            return None;
+        }
+        match self.status {
+            None => None,
+            Some(status) => {
+                // Handle the case where we have a status byte
+                match status & 0xF0 {
+                    0x80 => {
+                        // Note Off
+                        if self.data[0].is_none() {
+                            self.data[0] = Some(byte);
+                            None
+                        } else {
+                            self.data[1] = Some(byte);
+                            let event = Some(MidiEvent::NoteOff {
+                                channel: status & 0x0F,
+                                note: self.data[0]?,
+                                velocity: self.data[1]?,
+                            });
+                            self.data = [None; 2];
+                            event
+                        }
                     }
-                    let event = Some(MidiEvent::NoteOn {
-                        channel: self.status? & 0x0F,
-                        note: self.data[0]?,
-                        velocity: self.data[1]?,
-                    });
-                    self.data = [None; 2];
-                    event
+                    0x90 => {
+                        // Note On
+                        if self.data[0].is_none() {
+                            self.data[0] = Some(byte);
+                            None
+                        } else {
+                            self.data[1] = Some(byte);
+                            // If velocity is 0, treat as NoteOff
+                            if self.data[1]? == 0 {
+                                let event = Some(MidiEvent::NoteOff {
+                                    channel: status & 0x0F,
+                                    note: self.data[0]?,
+                                    velocity: self.data[1]?,
+                                });
+                                self.data = [None; 2];
+                                return event;
+                            }
+                            let event = Some(MidiEvent::NoteOn {
+                                channel: status & 0x0F,
+                                note: self.data[0]?,
+                                velocity: self.data[1]?,
+                            });
+                            self.data = [None; 2];
+                            event
+                        }
+                    }
+                    0xB0 => {
+                        // Control Change
+                        if self.data[0].is_none() {
+                            self.data[0] = Some(byte);
+                            None
+                        } else {
+                            self.data[1] = Some(byte);
+                            let event = Some(MidiEvent::ControlChange {
+                                channel: status & 0x0f,
+                                controller: self.data[0]?,
+                                value: self.data[1]?,
+                            });
+                            self.data = [None; 2];
+                            event
+                        }
+                    }
+                    _ => None,
                 }
             }
-            // Signal type ControlChange
-            else if self.status.expect("Expected status byte") & 0xF0 == 0xB0 {
-                if self.data[0].is_none() {
-                    self.data[0] = Some(byte);
-                    None
-                } else {
-                    self.data[1] = Some(byte);
-                    let event = Some(MidiEvent::ControlChange {
-                        channel: self.status? & 0x0f,
-                        controller: self.data[0]?,
-                        value: self.data[1]?,
-                    });
-                    self.data = [None; 2];
-                    event
-                }
-            } else {
-                None
-            }
-        } else {
-            None
         }
     }
 }
