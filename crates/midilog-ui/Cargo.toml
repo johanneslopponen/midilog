@@ -2,8 +2,10 @@
 name = "midilog-ui"
 version.workspace = true
 edition.workspace = true
-chord.workspace = true
 
 [dependencies]
 eframe = "0.37"
 embedded-graphics = "0.8"
+chord.workspace = true
+midir = "0.9"
+midi-core.workspace = true

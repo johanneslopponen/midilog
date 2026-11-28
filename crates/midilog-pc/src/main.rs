@@ -10,7 +10,6 @@ fn main() {
         println!("{}", port.id());
     }
     if ports.is_empty() {
-        eprintln!("No available ports");
         panic!("No MIDI port available");
     }
     let mut buffer = String::new();
